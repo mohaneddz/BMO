@@ -77,6 +77,7 @@ class Settings:
         self.ASSETS_UPLOADS_DIR = _get_path("ASSETS_UPLOADS_DIR", "STT/assets/uploads")
         self.ASSETS_STT_DIR = _get_path("ASSETS_STT_DIR", "STT/assets")
         self.ASSETS_CV_DIR = _get_path("ASSETS_CV_DIR", "CV/assets")
+        self.ASSETS_FACES_DIR = _get_path("ASSETS_FACES_DIR", "CV/assets/faces")
         self.ASSETS_TTS_DIR = _get_path("ASSETS_TTS_DIR", "TTS/assets")
         self.ASSETS_LLM_DIR = _get_path("ASSETS_LLM_DIR", "LLM/assets")
 
@@ -103,6 +104,8 @@ class Settings:
         self.CV_MODEL_NAME = os.getenv("CV_MODEL_NAME", "yolo26n")
         self.CV_WEIGHTS_DIR = _get_path("CV_WEIGHTS_DIR", "CV/weights")
         self.CV_CONFIDENCE_THRESHOLD = _get_float("CV_CONFIDENCE_THRESHOLD", 0.35)
+        self.CV_FACE_DETECTION_THRESHOLD = _get_float("CV_FACE_DETECTION_THRESHOLD", 0.8)
+        self.CV_FACE_MATCH_THRESHOLD = _get_float("CV_FACE_MATCH_THRESHOLD", 0.363)
 
         self.LLM_ROUTE_PREFIX = _normalize_route_prefix(os.getenv("LLM_ROUTE_PREFIX", "/llm"), "/llm")
         self.LLM_HEALTH_ROUTE = _normalize_route_prefix(os.getenv("LLM_HEALTH_ROUTE", "/health"), "/health")
@@ -173,6 +176,7 @@ class Settings:
             self.ASSETS_UPLOADS_DIR,
             self.ASSETS_STT_DIR,
             self.ASSETS_CV_DIR,
+            self.ASSETS_FACES_DIR,
             self.ASSETS_TTS_DIR,
             self.ASSETS_LLM_DIR,
             self.TTS_LOCAL_OUT_DIR,
