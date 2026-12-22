@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BMO console</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="bmo-mark.svg">
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
   <header>
-    <h1>BMO</h1>
+    <h1><img src="bmo-mark.svg" alt="" width="48" height="48">BMO</h1>
     <ul id="modules">
       <li data-module="llm">Chat</li>
       <li data-module="stt">Listening</li>
@@ -37,6 +37,10 @@
       </label>
       <p id="summary"></p>
       <ul id="detections"></ul>
+      <form id="remember" hidden>
+        <input id="faceName" placeholder="Who is this?" autocomplete="off">
+        <button type="submit">Remember face</button>
+      </form>
     </section>
   </main>
   <script src="app.js"></script>
