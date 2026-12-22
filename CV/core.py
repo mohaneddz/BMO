@@ -4,11 +4,12 @@ from collections import Counter
 from pathlib import Path
 from uuid import uuid4
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
 from constants import settings
+from CV.faces import CVFace, recognize, remember
 
 
 router = APIRouter(prefix=settings.CV_ROUTE_PREFIX, tags=["CV"])
@@ -30,6 +31,7 @@ class CVAnalyzeResponse(BaseModel):
     saved_to: str
     image_size: list[int]
     detections: list[CVDetection]
+    faces: list[CVFace]
     summary: str
 
 
@@ -83,11 +85,14 @@ def _detect(image) -> list[CVDetection]:
     return sorted(detections, key=lambda d: d.confidence, reverse=True)
 
 
-def _summarize(detections: list[CVDetection]) -> str:
+def _summarize(detections: list[CVDetection], faces: list[CVFace]) -> str:
+    seen = [f"I can see {face.name}." for face in faces if face.name]
     if not detections:
-        return "No objects detected above the confidence threshold."
-    counts = Counter(d.label for d in detections)
-    return "Detected " + ", ".join(f"{count} {label}" for label, count in counts.most_common()) + "."
+        seen.append("No objects detected above the confidence threshold.")
+    else:
+        counts = Counter(d.label for d in detections)
+        seen.append("Detected " + ", ".join(f"{count} {label}" for label, count in counts.most_common()) + ".")
+    return " ".join(seen)
 
 
 @router.get(settings.CV_HEALTH_ROUTE)
@@ -106,12 +111,7 @@ async def config() -> dict:
     }
 
 
-@router.post(settings.CV_ANALYZE_ROUTE, response_model=CVAnalyzeResponse)
-async def analyze(file: UploadFile = File(...)) -> CVAnalyzeResponse:
-    if not file.filename:
-        raise HTTPException(status_code=400, detail="Image filename is required.")
-
-    file_bytes = await file.read()
+def _read_image(filename: str, file_bytes: bytes):
     try:
         from PIL import Image
 
@@ -120,13 +120,24 @@ async def analyze(file: UploadFile = File(...)) -> CVAnalyzeResponse:
     except ImportError as exc:
         raise HTTPException(status_code=503, detail="CV needs Pillow (installed with ultralytics).") from exc
     except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"'{file.filename}' is not a readable image: {exc}") from exc
+        raise HTTPException(status_code=400, detail=f"'{filename}' is not a readable image: {exc}") from exc
+    return image.convert("RGB")
+
+
+@router.post(settings.CV_ANALYZE_ROUTE, response_model=CVAnalyzeResponse)
+async def analyze(file: UploadFile = File(...)) -> CVAnalyzeResponse:
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="Image filename is required.")
+
+    file_bytes = await file.read()
+    image = _read_image(file.filename, file_bytes)
 
     extension = Path(file.filename).suffix or ".bin"
     destination = settings.ASSETS_CV_DIR / f"cv_{uuid4().hex}{extension}"
     destination.write_bytes(file_bytes)
 
-    detections = await run_in_threadpool(_detect, image.convert("RGB"))
+    detections = await run_in_threadpool(_detect, image)
+    faces = await run_in_threadpool(recognize, image)
 
     return CVAnalyzeResponse(
         provider=settings.CV_PROVIDER,
@@ -135,5 +146,13 @@ async def analyze(file: UploadFile = File(...)) -> CVAnalyzeResponse:
         saved_to=str(destination),
         image_size=[image.width, image.height],
         detections=detections,
-        summary=_summarize(detections),
+        faces=faces,
+        summary=_summarize(detections, faces),
     )
+
+
+@router.post("/faces")
+async def add_face(name: str = Form(...), file: UploadFile = File(...)) -> dict:
+    image = _read_image(file.filename or "picture", await file.read())
+    saved = await run_in_threadpool(remember, name, image)
+    return {"name": saved.stem}

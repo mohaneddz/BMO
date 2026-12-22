@@ -2,9 +2,11 @@ import io
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 from PIL import Image
 
 import CV.core as cv_core
+import CV.faces as cv_faces
 from conftest import api
 from constants import settings
 
@@ -43,6 +45,11 @@ def make_png_bytes(width: int = 64, height: int = 48) -> bytes:
     return buffer.getvalue()
 
 
+@pytest.fixture(autouse=True)
+def noFaces(monkeypatch):
+    monkeypatch.setattr(cv_core, "recognize", lambda image: [])
+
+
 def test_analyze_returns_detections(client, monkeypatch):
     fake = FakeYOLO()
     monkeypatch.setattr(cv_core, "_get_model", lambda: fake)
@@ -70,3 +77,25 @@ def test_non_image_upload_is_rejected(client, monkeypatch):
     )
     assert response.status_code == 400
     assert "not a readable image" in response.json()["detail"]
+
+
+def test_face_is_named_only_above_the_threshold(monkeypatch):
+    enrolled = np.array([1.0, 0.0])
+    monkeypatch.setattr(cv_faces, "_known_faces", lambda: [("Amina", enrolled)])
+    monkeypatch.setattr(cv_faces, "_embed", lambda image: [([0, 0, 9, 9], np.array([0.9, 0.1])), ([9, 9, 12, 12], np.array([0.1, 0.9]))])
+
+    faces = cv_faces.recognize(Image.new("RGB", (16, 16)))
+
+    assert [face.name for face in faces] == ["Amina", None]
+
+
+def test_picture_without_a_face_is_not_remembered(client, monkeypatch):
+    monkeypatch.setattr(cv_faces, "_embed", lambda image: [])
+
+    response = client.post(
+        api(settings.CV_ROUTE_PREFIX, "/faces"),
+        data={"name": "Amina"},
+        files={"file": ("wall.png", make_png_bytes(), "image/png")},
+    )
+
+    assert response.status_code == 422

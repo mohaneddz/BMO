@@ -5,7 +5,7 @@ BMO is a local AI backend in Python and FastAPI. One app (`main.py`) mounts four
 | Module | Route | What runs | Weights |
 | --- | --- | --- | --- |
 | STT | `POST /api/v1/stt/transcribe` | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) `base`, CPU int8 | ~145 MB, fetched from Hugging Face on the first request |
-| CV | `POST /api/v1/cv/analyze` | [Ultralytics](https://docs.ultralytics.com/) YOLO26n object detection | 5.3 MB, fetched to `CV/weights/` on the first request |
+| CV | `POST /api/v1/cv/analyze` | [Ultralytics](https://docs.ultralytics.com/) YOLO26n object detection, OpenCV YuNet and SFace face recognition | 5.3 MB and 37 MB, fetched to `CV/weights/` on the first request |
 | LLM | `POST /api/v1/llm/chat` | Groq chat completions (`llama-3.3-70b-versatile`), with history per `conversation_id` | none locally, needs `GROQ_API_KEY` |
 | TTS | `POST /api/v1/tts/synthesize` | [PocketTTS](https://huggingface.co/kyutai/pocket-tts) voice cloning from the clips in `TTS/assets/voice` | ~225 MB, fetched from Hugging Face on the first request |
 
@@ -46,7 +46,7 @@ The voice-cloning clips ship with the repo in `TTS/assets/voice/` (`1.wav` to `8
 python main.py
 ```
 
-The server listens on `http://127.0.0.1:8000`, with a web console at `/app` (chat, voice and object detection) and interactive docs at `/docs`. On Windows PowerShell, type `curl.exe` rather than `curl`.
+The server listens on `http://127.0.0.1:8000`, with a web console at `/app` (chat, voice with waveform replies, object detection and face recognition) and interactive docs at `/docs`. On Windows PowerShell, type `curl.exe` rather than `curl`.
 
 ### STT
 
@@ -77,6 +77,14 @@ curl -X POST http://127.0.0.1:8000/api/v1/cv/analyze -F "file=@path/to/photo.jpg
 ```
 
 `bbox` is `[x1, y1, x2, y2]` in pixels. Detections below `CV_CONFIDENCE_THRESHOLD` (0.35) are dropped.
+
+`faces` in the same response lists each face with a `name`, or `null` if it matches nobody you have introduced. Introduce someone with one clear picture:
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/v1/cv/faces -F "name=Amina" -F "file=@amina.jpg"
+```
+
+Pictures are kept in `CV/assets/faces/`, which is gitignored. Delete a file there to make BMO forget that person. A match needs a cosine similarity of at least `CV_FACE_MATCH_THRESHOLD` (0.363).
 
 ### LLM
 
