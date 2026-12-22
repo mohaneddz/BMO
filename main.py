@@ -1,4 +1,7 @@
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from constants import settings
 from CV.core import router as cv_router
@@ -38,6 +41,7 @@ app.include_router(stt_router, prefix=settings.API_PREFIX)
 app.include_router(cv_router, prefix=settings.API_PREFIX)
 app.include_router(llm_router, prefix=settings.API_PREFIX)
 app.include_router(tts_router, prefix=settings.API_PREFIX)
+app.mount("/app", StaticFiles(directory=Path(__file__).parent / "web", html=True))
 
 
 if __name__ == "__main__":
