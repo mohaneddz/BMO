@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BMO console</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header>
+    <h1>BMO</h1>
+    <ul id="modules">
+      <li data-module="llm">Chat</li>
+      <li data-module="stt">Listening</li>
+      <li data-module="tts">Voice</li>
+      <li data-module="cv">Vision</li>
+    </ul>
+  </header>
+  <main>
+    <section class="panel chat">
+      <h2>Talk</h2>
+      <ol id="log"></ol>
+      <form id="ask">
+        <button type="button" id="mic" title="Record a question">Record</button>
+        <input id="message" placeholder="Ask BMO something" autocomplete="off">
+        <label class="toggle"><input type="checkbox" id="speak" checked> Speak replies</label>
+        <button type="submit">Send</button>
+      </form>
+    </section>
+    <section class="panel vision">
+      <h2>Look</h2>
+      <label class="drop" id="drop">
+        <input type="file" id="picture" accept="image/*">
+        <canvas id="frame"></canvas>
+        <span id="dropHint">Drop a picture or click to choose one</span>
+      </label>
+      <p id="summary"></p>
+      <ul id="detections"></ul>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

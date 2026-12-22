@@ -46,7 +46,7 @@ The voice-cloning clips ship with the repo in `TTS/assets/voice/` (`1.wav` to `8
 python main.py
 ```
 
-The server listens on `http://127.0.0.1:8000`, with interactive docs at `/docs`. On Windows PowerShell, type `curl.exe` rather than `curl`.
+The server listens on `http://127.0.0.1:8000`, with a web console at `/app` (chat, voice and object detection) and interactive docs at `/docs`. On Windows PowerShell, type `curl.exe` rather than `curl`.
 
 ### STT
 
